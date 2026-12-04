@@ -1,0 +1,37 @@
+# 8.2 - nodeSelector : le Scheduler ne retient que les noeuds portant TOUS ces labels
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fast-app
+  labels:
+    app: fast-app
+    exercice: "8.2"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: fast-app
+  template:
+    metadata:
+      labels:
+        app: fast-app
+        exercice: "8.2"
+    spec:
+      nodeSelector:
+        disk: ssd
+      containers:
+      - name: nginx
+        image: nginx:1.27
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nvme
+  labels:
+    exercice: "8.2"
+spec:
+  nodeSelector:
+    disk: nvme
+  containers:
+  - name: nginx
+    image: nginx:1.27

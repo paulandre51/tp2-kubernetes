@@ -1,0 +1,39 @@
+# 8.3 - nodeAffinity : regle obligatoire + regle preferentielle
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: affinity-app
+  labels:
+    app: affinity-app
+    exercice: "8.3"
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: affinity-app
+  template:
+    metadata:
+      labels:
+        app: affinity-app
+        exercice: "8.3"
+    spec:
+      affinity:
+        nodeAffinity:
+          # OBLIGATOIRE : environment = prod OU staging (sinon le Pod reste Pending)
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: environment
+                operator: In
+                values: ["prod", "staging"]
+          # PREFERENTIEL : bonus de score pour les noeuds environment = prod
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: environment
+                operator: In
+                values: ["prod"]
+      containers:
+      - name: nginx
+        image: nginx:1.27

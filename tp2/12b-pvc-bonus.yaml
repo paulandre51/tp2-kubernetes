@@ -1,0 +1,12 @@
+# Bonus 7.3 : seconde PVC alors que pv-files est deja lie a pvc-files
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-files-2
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: manual
+  resources:
+    requests:
+      storage: 500Mi

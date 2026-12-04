@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: writer-host
+  labels:
+    app: writer-host
+spec:
+  containers:
+  - name: writer
+    image: busybox:1.36
+    # ajoute une ligne horodatee toutes les 5 s dans /data/log.txt
+    command: ["sh", "-c", "while true; do echo \"$(date) - $(hostname)\" >> /data/log.txt; sleep 5; done"]
+    volumeMounts:
+    - name: host-data
+      mountPath: /data
+  volumes:
+  - name: host-data
+    hostPath:
+      path: /tmp/tp2-data          # repertoire SUR LE NOEUD qui heberge le Pod
+      type: DirectoryOrCreate      # cree le repertoire s'il n'existe pas

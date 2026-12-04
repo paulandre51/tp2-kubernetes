@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-recreate
+  labels:
+    app: api-recreate
+    tier: backend
+  annotations:
+    kubernetes.io/change-cause: "Deploiement initial traefik/whoami:v1.10 (Recreate)"
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: api-recreate      # label different de "api" : ce Deployment ne doit pas toucher aux Pods de l'autre
+  strategy:
+    type: Recreate           # supprime TOUS les anciens Pods avant de creer les nouveaux
+  template:
+    metadata:
+      labels:
+        app: api-recreate
+        tier: backend
+    spec:
+      containers:
+      - name: whoami
+        image: traefik/whoami:v1.10
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 2
+          periodSeconds: 5

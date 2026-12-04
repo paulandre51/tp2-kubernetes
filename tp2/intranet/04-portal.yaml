@@ -1,0 +1,138 @@
+# Portail web : page d'accueil generee par un init container,
+# et reverse proxy vers l'API (/api/) et le serveur de fichiers (/files/)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: portal-nginx
+  namespace: intranet
+  labels:
+    app: intranet
+    component: portal
+data:
+  default.conf: |
+    server {
+        listen 80;
+        location / {
+            root  /usr/share/nginx/html;
+            index index.html;
+        }
+        # noms courts : resolus via le domaine de recherche intranet.svc.cluster.local
+        location /api/ {
+            proxy_pass http://api/;
+        }
+        location /files/ {
+            proxy_pass http://files/;
+        }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal
+  namespace: intranet
+  labels:
+    app: intranet
+    component: portal
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: intranet
+      component: portal
+  template:
+    metadata:
+      labels:
+        app: intranet
+        component: portal
+    spec:
+      volumes:
+      - name: html
+        emptyDir: {}
+      - name: nginx-conf
+        configMap:
+          name: portal-nginx
+      initContainers:
+      - name: generate-home
+        image: busybox:1.36
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        command:
+        - sh
+        - -c
+        - |
+          cat > /work/index.html <<EOF
+          <!DOCTYPE html>
+          <html lang="fr">
+          <head><meta charset="utf-8"><title>Portail intranet</title></head>
+          <body style="font-family: sans-serif; max-width: 640px; margin: 40px auto;">
+            <h1>Bienvenue sur le portail intranet</h1>
+            <p>Page generee par l'init container le $(date '+%d/%m/%Y a %H:%M:%S').</p>
+            <ul>
+              <li>Pod : <b>${POD_NAME}</b></li>
+              <li>IP du Pod : <b>${POD_IP}</b></li>
+              <li>Noeud : <b>${NODE_NAME}</b></li>
+            </ul>
+            <h2>Services</h2>
+            <ul>
+              <li><a href="/api/">API interne</a> (whoami)</li>
+              <li><a href="/files/pra.txt">Procedure PRA</a> (serveur de fichiers)</li>
+            </ul>
+          </body>
+          </html>
+          EOF
+        volumeMounts:
+        - name: html
+          mountPath: /work
+      containers:
+      - name: nginx
+        image: nginx:1.27
+        ports:
+        - name: http
+          containerPort: 80
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+          periodSeconds: 5
+        volumeMounts:
+        - name: html
+          mountPath: /usr/share/nginx/html
+        - name: nginx-conf
+          mountPath: /etc/nginx/conf.d
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal
+  namespace: intranet
+  labels:
+    app: intranet
+    component: portal
+spec:
+  type: NodePort
+  selector:
+    app: intranet
+    component: portal
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
+    nodePort: 30080

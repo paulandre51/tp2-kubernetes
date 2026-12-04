@@ -1,0 +1,42 @@
+# PersistentVolume : objet de niveau CLUSTER (pas de namespace), cree par l'administrateur
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-files
+  labels:
+    app: files
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+  - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain   # les donnees sont conservees si la PVC est supprimee
+  storageClassName: manual
+  hostPath:
+    path: /tmp/pv-files
+    type: DirectoryOrCreate
+  # Un PV hostPath n'existe que sur UN noeud : on le declare au Scheduler,
+  # sinon le Pod pourrait etre replanifie sur l'autre noeud et y trouver un dossier vide.
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - tp2-m02
+---
+# PersistentVolumeClaim : la "demande" de stockage faite par l'application, dans son namespace
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-files
+  labels:
+    app: files
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: manual
+  resources:
+    requests:
+      storage: 500Mi

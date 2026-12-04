@@ -1,0 +1,42 @@
+# Stockage persistant du serveur de fichiers
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-intranet-files        # objet de cluster : pas de namespace
+  labels:
+    app: intranet
+    component: files
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+  - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  hostPath:
+    path: /tmp/intranet-files
+    type: DirectoryOrCreate
+  nodeAffinity:                  # les donnees n'existent que sur le noeud de stockage
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: role
+          operator: In
+          values: ["storage"]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-files
+  namespace: intranet
+  labels:
+    app: intranet
+    component: files
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: manual
+  volumeName: pv-intranet-files  # liaison explicite a ce PV
+  resources:
+    requests:
+      storage: 500Mi

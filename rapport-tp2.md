@@ -3,7 +3,7 @@
 **Auteur :** NOM Prénom
 **Formation :** Mastère Systèmes, Réseaux et Cloud Computing
 **Date :** 04/12/2026
-**Dépôt Git (manifests YAML) :** _à compléter_
+**Dépôt Git (manifests YAML) :** https://github.com/paulandre51/tp2-kubernetes
 
 ---
 

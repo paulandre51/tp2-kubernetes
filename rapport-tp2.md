@@ -1,6 +1,6 @@
 # TP2 – Partie 1 : Pods, Deployments, Services, Volumes et Scheduling
 
-**Auteur :** NOM Prénom
+**Auteur :** JACQUES Paul-André
 **Formation :** Mastère Systèmes, Réseaux et Cloud Computing
 **Date :** 04/12/2026
 **Dépôt Git (manifests YAML) :** https://github.com/paulandre51/tp2-kubernetes
